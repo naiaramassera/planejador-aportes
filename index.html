@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planejador de Aportes</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --card: #1a2132;
+    --card-2: #212a40;
+    --border: #2e3a56;
+    --text: #e8ecf5;
+    --muted: #93a0bc;
+    --green: #34d399;
+    --green-dark: #10b981;
+    --blue: #60a5fa;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  header {
+    text-align: center;
+    padding: 28px 16px 12px;
+  }
+  header h1 { font-size: 1.6rem; }
+  header h1 span { color: var(--green); }
+  header p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  nav button {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: .92rem;
+    transition: all .15s;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.ativo {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    color: #04160e;
+    font-weight: 600;
+  }
+
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+  section { display: none; }
+  section.ativa { display: block; animation: aparecer .2s ease; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1.05rem; margin-bottom: 14px; }
+  .card h2 small { color: var(--muted); font-weight: 400; font-size: .8rem; display: block; margin-top: 2px; }
+
+  .grid { display: grid; gap: 12px; }
+  .grid.c2 { grid-template-columns: 1fr 1fr; }
+  .grid.c3 { grid-template-columns: repeat(3, 1fr); }
+  .grid.c4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 640px) {
+    .grid.c3, .grid.c4 { grid-template-columns: 1fr 1fr; }
+  }
+
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+  input, select {
+    width: 100%;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: .95rem;
+  }
+  input:focus, select:focus { outline: 2px solid var(--green-dark); border-color: transparent; }
+
+  .btn {
+    background: var(--green-dark);
+    color: #04160e;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 20px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s;
+  }
+  .btn:hover { filter: brightness(1.15); }
+  .btn.fantasma {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--border);
+    font-weight: 400;
+    padding: 6px 12px;
+    font-size: .8rem;
+  }
+  .btn.fantasma:hover { border-color: var(--red); }
+
+  .resumo {
+    background: linear-gradient(135deg, var(--card), var(--card-2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+  .resumo .rotulo { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .resumo .valor { font-size: 1.35rem; font-weight: 700; margin-top: 6px; }
+  .resumo .valor.verde { color: var(--green); }
+  .resumo .valor.azul { color: var(--blue); }
+  .resumo .valor.amarelo { color: var(--yellow); }
+  .resumo .valor.vermelho { color: var(--red); }
+
+  .meta-item { margin-bottom: 14px; }
+  .meta-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+  .meta-topo strong { font-size: .95rem; }
+  .meta-topo .numeros { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .barra {
+    background: var(--card-2);
+    border-radius: 999px;
+    height: 12px;
+    overflow: hidden;
+  }
+  .barra > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-dark), var(--green));
+    border-radius: 999px;
+    transition: width .4s ease;
+  }
+  .barra > div.completa { background: linear-gradient(90deg, var(--yellow), var(--green)); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  td.dinheiro { color: var(--green); font-weight: 600; white-space: nowrap; }
+  .apagar {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: 2px 6px; border-radius: 6px;
+  }
+  .apagar:hover { color: var(--red); background: var(--card-2); }
+
+  .vazio { color: var(--muted); text-align: center; padding: 22px 10px; font-size: .9rem; }
+
+  .dica {
+    background: rgba(96,165,250,.08);
+    border: 1px solid rgba(96,165,250,.25);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: .85rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .dica strong { color: var(--blue); }
+
+  .alerta {
+    background: rgba(251,191,36,.1);
+    border: 1px solid rgba(251,191,36,.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: .88rem;
+    color: var(--yellow);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  input[type="checkbox"] { width: auto; accent-color: var(--green-dark); }
+  .linha-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .linha-check label { margin: 0; font-size: .9rem; color: var(--text); cursor: pointer; }
+
+  .btn.secundario {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .btn.secundario:hover { border-color: var(--blue); filter: none; }
+  .btn.perigo {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--red);
+    font-weight: 500;
+  }
+  .btn.perigo:hover { background: rgba(248,113,113,.1); filter: none; }
+  .botoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+  .selo {
+    display: inline-block;
+    background: var(--green-dark);
+    color: #04160e;
+    border-radius: 6px;
+    padding: 2px 9px;
+    font-size: .75rem;
+    font-weight: 700;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .fatos { margin-top: 12px; }
+  .fatos > div {
+    background: var(--card-2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: .84rem;
+    line-height: 1.4;
+  }
+  .fatos label { margin-bottom: 3px; }
+  .motivo { color: var(--muted); font-size: .9rem; line-height: 1.55; margin-top: 2px; }
+  .como-fazer {
+    margin-top: 12px;
+    font-size: .87rem;
+    line-height: 1.55;
+    background: rgba(52,211,153,.07);
+    border: 1px solid rgba(52,211,153,.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .como-fazer strong { color: var(--green); }
+  .passos { margin: 10px 0 0 20px; font-size: .9rem; line-height: 1.8; color: var(--text); }
+  .passos li strong { color: var(--green); }
+
+  canvas { width: 100%; height: 240px; margin-top: 14px; }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .75rem;
+    padding: 30px 20px 10px;
+    max-width: 620px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Planejador de <span>Aportes</span></h1>
+  <p>Organize seu dinheiro e invista aos poucos — todo aporte conta, mesmo R$ 20.</p>
+</header>
+
+<nav>
+  <button class="ativo" data-aba="visao">📊 Visão Geral</button>
+  <button data-aba="metas">🎯 Metas</button>
+  <button data-aba="aportes">📥 Aportes</button>
+  <button data-aba="simulador">📈 Simulador</button>
+  <button data-aba="onde">🧭 Onde investir</button>
+  <button data-aba="ajustes">⚙️ Ajustes</button>
+</nav>
+
+<main>
+
+  <!-- ================= VISÃO GERAL ================= -->
+  <section id="visao" class="ativa">
+    <div class="alerta" id="alertaLembrete" style="display:none"></div>
+    <div class="card">
+      <h2>Meu orçamento mensal <small>Preencha para descobrir quanto sobra para investir</small></h2>
+      <div class="grid c3">
+        <div>
+          <label>Renda mensal (R$)</label>
+          <input type="number" id="renda" min="0" step="0.01" placeholder="1500,00">
+        </div>
+        <div>
+          <label>Gastos fixos (R$)</label>
+          <input type="number" id="gastosFixos" min="0" step="0.01" placeholder="aluguel, contas...">
+        </div>
+        <div>
+          <label>Gastos variáveis (R$)</label>
+          <input type="number" id="gastosVariaveis" min="0" step="0.01" placeholder="lazer, extras...">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid c4" id="cartoesResumo"></div>
+
+    <div class="dica" id="dicaVisao"></div>
+
+    <div class="card">
+      <h2>Evolução dos aportes <small>Quanto você aportou em cada um dos últimos 12 meses</small></h2>
+      <div class="vazio" id="evolucaoVazio">Registre seu primeiro aporte para ver o gráfico aparecer aqui. 🌱</div>
+      <canvas id="graficoEvolucao" width="800" height="240" style="display:none"></canvas>
+    </div>
+  </section>
+
+  <!-- ================= METAS ================= -->
+  <section id="metas">
+    <div class="card">
+      <h2>Nova meta <small>Ex.: Reserva de emergência, viagem, curso...</small></h2>
+      <div class="grid c3">
+        <div style="grid-column: span 2;">
+          <label>Nome da meta</label>
+          <input type="text" id="metaNome" placeholder="Reserva de emergência" maxlength="40">
+        </div>
+        <div>
+          <label>Valor alvo (R$)</label>
+          <input type="number" id="metaAlvo" min="1" step="0.01" placeholder="1000,00">
+        </div>
+      </div>
+      <button class="btn" id="btnAddMeta" style="margin-top: 14px;">＋ Criar meta</button>
+    </div>
+
+    <div class="card">
+      <h2>Minhas metas</h2>
+      <div id="listaMetas"></div>
+    </div>
+  </section>
+
+  <!-- ================= APORTES ================= -->
+  <section id="aportes">
+    <div class="card">
+      <h2>Registrar aporte <small>Cada depósito que você fizer, anote aqui</small></h2>
+      <div class="grid c4">
+        <div>
+          <label>Data</label>
+          <input type="date" id="aporteData">
+        </div>
+        <div>
+          <label>Valor (R$)</label>
+          <input type="number" id="aporteValor" min="0.01" step="0.01" placeholder="50,00">
+        </div>
+        <div>
+          <label>Onde investiu</label>
+          <select id="aporteOnde">
+            <option>Tesouro Selic</option>
+            <option>CDB</option>
+            <option>Poupança</option>
+            <option>Fundo de investimento</option>
+            <option>Caixinha (banco digital)</option>
+            <option>Ações / FIIs</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div>
+          <label>Meta vinculada</label>
+          <select id="aporteMeta"></select>
+        </div>
+      </div>
+      <button class="btn" id="btnAddAporte" style="margin-top: 14px;">＋ Registrar</button>
+    </div>
+
+    <div class="card">
+      <h2>Histórico de aportes</h2>
+      <div id="listaAportes"></div>
+    </div>
+  </section>
+
+  <!-- ================= SIMULADOR ================= -->
+  <section id="simulador">
+    <div class="dica">
+      <strong>Juros compostos:</strong> o segredo de investir com pouco é a constância.
+      Veja abaixo quanto um aporte pequeno todo mês pode virar com o tempo.
+    </div>
+    <div class="card">
+      <h2>Simular crescimento</h2>
+      <div class="grid c4">
+        <div>
+          <label>Valor inicial (R$)</label>
+          <input type="number" id="simInicial" min="0" step="0.01" value="0">
+        </div>
+        <div>
+          <label>Aporte mensal (R$)</label>
+          <input type="number" id="simMensal" min="0" step="0.01" value="50">
+        </div>
+        <div>
+          <label>Taxa anual (%)</label>
+          <input type="number" id="simTaxa" min="0" step="0.1" value="10">
+        </div>
+        <div>
+          <label>Prazo (anos)</label>
+          <input type="number" id="simAnos" min="1" max="50" step="1" value="10">
+        </div>
+      </div>
+      <div class="grid c3" style="margin-top: 16px;" id="simResultado"></div>
+      <canvas id="grafico" width="800" height="240"></canvas>
+    </div>
+  </section>
+
+  <!-- ================= ONDE INVESTIR ================= -->
+  <section id="onde">
+    <div class="dica">
+      <strong>Guia educativo:</strong> as sugestões abaixo seguem regras gerais de educação financeira
+      para quem investe com pouco — não são recomendação profissional. Taxas e condições variam entre
+      bancos e corretoras; sempre confira antes de investir.
+    </div>
+
+    <div class="card">
+      <h2>Meu perfil <small>Responda 3 perguntas para ver sugestões para o seu caso</small></h2>
+      <div class="grid c3">
+        <div>
+          <label>Você já tem reserva de emergência?</label>
+          <select id="perfilReserva">
+            <option value="">— escolha —</option>
+            <option value="nao">Não tenho</option>
+            <option value="parcial">Tenho um pouco (menos de 3 meses de gastos)</option>
+            <option value="sim">Sim, 3+ meses de gastos guardados</option>
+          </select>
+        </div>
+        <div>
+          <label>Para quando é esse dinheiro?</label>
+          <select id="perfilPrazo">
+            <option value="">— escolha —</option>
+            <option value="curto">Menos de 1 ano</option>
+            <option value="medio">De 1 a 5 anos</option>
+            <option value="longo">Mais de 5 anos</option>
+          </select>
+        </div>
+        <div>
+          <label>Se R$ 100 investidos virassem R$ 85 por uns meses...</label>
+          <select id="perfilRisco">
+            <option value="">— escolha —</option>
+            <option value="seguro">Eu não aguentaria, quero segurança</option>
+            <option value="equilibrado">Ficaria tenso(a), mas esperaria</option>
+            <option value="arrojado">Normal, aproveitaria para aportar mais</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="recomendacoes"></div>
+
+    <div class="card">
+      <h2>🚀 Como investir na prática <small>O caminho é o mesmo para quase tudo</small></h2>
+      <ol class="passos">
+        <li><strong>Abra uma conta gratuita</strong> em uma corretora ou banco digital sem taxa de manutenção — o cadastro é pelo celular e leva minutos.</li>
+        <li><strong>Transfira o valor do aporte</strong> via Pix para essa conta, de preferência logo que o dinheiro cair.</li>
+        <li><strong>Procure o investimento</strong> na área de "Investimentos" ou "Renda Fixa" do app e confira o rendimento, o prazo e se tem proteção do FGC (para CDB/LCI/LCA).</li>
+        <li><strong>Invista e registre aqui</strong> na aba Aportes — acompanhar o progresso é o que mantém o hábito. 😉</li>
+      </ol>
+      <p style="color:var(--muted); font-size:.8rem; margin-top:12px;">
+        💡 FGC = Fundo Garantidor de Créditos: devolve até R$ 250 mil por CPF por instituição se o banco quebrar.
+        Títulos do Tesouro Direto são garantidos pelo próprio governo federal.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= AJUSTES ================= -->
+  <section id="ajustes">
+    <div class="card">
+      <h2>🔔 Lembrete de aporte <small>Escolha o dia do mês em que você costuma investir</small></h2>
+      <div class="grid c3">
+        <div>
+          <label>Dia do mês (1 a 28) — deixe vazio para desativar</label>
+          <input type="number" id="configDia" min="1" max="28" step="1" placeholder="ex.: 5">
+        </div>
+      </div>
+      <div class="linha-check">
+        <input type="checkbox" id="configNotificar">
+        <label for="configNotificar">Mostrar notificação do navegador ao abrir o app, se o aporte do mês estiver pendente</label>
+      </div>
+      <p style="color:var(--muted); font-size:.78rem; margin-top:10px;">
+        O aviso aparece na aba Visão Geral (e como notificação, se ativada) quando o dia escolhido já passou
+        e nenhum aporte foi registrado no mês. As notificações só funcionam enquanto a página estiver aberta.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>💾 Backup dos dados <small>Seus dados vivem só neste navegador — exporte de vez em quando para não perder nada</small></h2>
+      <div class="botoes">
+        <button class="btn" id="btnExportar">⬇️ Exportar backup (.json)</button>
+        <button class="btn secundario" id="btnImportar">⬆️ Importar backup</button>
+        <input type="file" id="arquivoImportar" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🗑️ Zona de perigo <small>Cuidado: não tem volta</small></h2>
+      <div class="botoes">
+        <button class="btn perigo" id="btnApagarTudo">Apagar todos os dados</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  ⚠️ Esta ferramenta é apenas para organização pessoal e fins educativos — não é recomendação de investimento.
+  Seus dados ficam salvos somente neste navegador (localStorage) e não são enviados a lugar nenhum.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var CHAVE = "planejadorAportes.v1";
+
+  // ---------- estado ----------
+  function estadoInicial() {
+    return {
+      orcamento: { renda: 0, gastosFixos: 0, gastosVariaveis: 0 },
+      config: { diaLembrete: 0, notificar: false, perfil: { reserva: "", prazo: "", risco: "" } },
+      metas: [],
+      aportes: []
+    };
+  }
+
+  function carregar() {
+    try {
+      var bruto = localStorage.getItem(CHAVE);
+      if (!bruto) return estadoInicial();
+      var dados = JSON.parse(bruto);
+      return {
+        orcamento: Object.assign(estadoInicial().orcamento, dados.orcamento || {}),
+        config: Object.assign(estadoInicial().config, dados.config || {}),
+        metas: Array.isArray(dados.metas) ? dados.metas : [],
+        aportes: Array.isArray(dados.aportes) ? dados.aportes : []
+      };
+    } catch (e) {
+      return estadoInicial();
+    }
+  }
+
+  function salvar() {
+    localStorage.setItem(CHAVE, JSON.stringify(estado));
+  }
+
+  var estado = carregar();
+
+  // ---------- utilidades ----------
+  var fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function dinheiro(v) { return fmt.format(v || 0); }
+  function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function el(id) { return document.getElementById(id); }
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function dataBR(iso) {
+    var p = (iso || "").split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso;
+  }
+  function escapar(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // ---------- navegação por abas ----------
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("nav button").forEach(function (x) { x.classList.remove("ativo"); });
+      document.querySelectorAll("main section").forEach(function (x) { x.classList.remove("ativa"); });
+      b.classList.add("ativo");
+      el(b.dataset.aba).classList.add("ativa");
+      if (b.dataset.aba === "simulador") simular();
+    });
+  });
+
+  // ---------- visão geral ----------
+  ["renda", "gastosFixos", "gastosVariaveis"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      estado.orcamento[id] = num(id);
+      salvar();
+      renderVisao();
+    });
+  });
+
+  function sincronizarFormularios() {
+    ["renda", "gastosFixos", "gastosVariaveis"].forEach(function (id) {
+      el(id).value = estado.orcamento[id] || "";
+    });
+    el("configDia").value = estado.config.diaLembrete || "";
+    el("configNotificar").checked = !!estado.config.notificar;
+    var perfil = estado.config.perfil || {};
+    el("perfilReserva").value = perfil.reserva || "";
+    el("perfilPrazo").value = perfil.prazo || "";
+    el("perfilRisco").value = perfil.risco || "";
+  }
+
+  function totalInvestido() {
+    return estado.aportes.reduce(function (s, a) { return s + a.valor; }, 0);
+  }
+
+  function investidoNoMes() {
+    var agora = new Date();
+    var prefixo = agora.getFullYear() + "-" + String(agora.getMonth() + 1).padStart(2, "0");
+    return estado.aportes
+      .filter(function (a) { return (a.data || "").indexOf(prefixo) === 0; })
+      .reduce(function (s, a) { return s + a.valor; }, 0);
+  }
+
+  function renderVisao() {
+    var o = estado.orcamento;
+    var sobra = o.renda - o.gastosFixos - o.gastosVariaveis;
+    var sugestao = Math.max(0, sobra * 0.5);
+
+    el("cartoesResumo").innerHTML =
+      cartao("Sobra do mês", sobra, sobra >= 0 ? "verde" : "vermelho") +
+      cartao("Sugestão de aporte", sugestao, "azul") +
+      cartao("Investido este mês", investidoNoMes(), "amarelo") +
+      cartao("Total já investido", totalInvestido(), "verde");
+
+    var dica;
+    if (o.renda === 0) {
+      dica = "Comece preenchendo sua <strong>renda</strong> e seus <strong>gastos</strong> acima. " +
+             "A sugestão de aporte é metade do que sobra — o resto fica de folga para imprevistos.";
+    } else if (sobra <= 0) {
+      dica = "Seus gastos estão iguais ou maiores que a renda. Antes de investir, tente <strong>reduzir um gasto variável</strong>. " +
+             "Mesmo assim, guardar R$ 10 já cria o hábito.";
+    } else {
+      dica = "Sobram <strong>" + dinheiro(sobra) + "</strong> por mês. A sugestão é aportar <strong>" +
+             dinheiro(sugestao) + "</strong> (metade da sobra). Dica: invista logo que o dinheiro cair, antes de gastar.";
+    }
+    el("dicaVisao").innerHTML = dica;
+  }
+
+  function cartao(rotulo, valor, cor) {
+    return '<div class="resumo"><div class="rotulo">' + rotulo +
+           '</div><div class="valor ' + cor + '">' + dinheiro(valor) + "</div></div>";
+  }
+
+  // ---------- metas ----------
+  el("btnAddMeta").addEventListener("click", function () {
+    var nome = el("metaNome").value.trim();
+    var alvo = num("metaAlvo");
+    if (!nome || alvo <= 0) {
+      alert("Preencha o nome e um valor alvo maior que zero.");
+      return;
+    }
+    estado.metas.push({ id: novoId(), nome: nome, alvo: alvo });
+    el("metaNome").value = "";
+    el("metaAlvo").value = "";
+    salvar();
+    renderMetas();
+    renderSelectMetas();
+  });
+
+  function guardadoNaMeta(metaId) {
+    return estado.aportes
+      .filter(function (a) { return a.metaId === metaId; })
+      .reduce(function (s, a) { return s + a.valor; }, 0);
+  }
+
+  function renderMetas() {
+    var alvo = el("listaMetas");
+    if (estado.metas.length === 0) {
+      alvo.innerHTML = '<div class="vazio">Nenhuma meta ainda. Que tal começar com uma reserva de emergência? 😉</div>';
+      return;
+    }
+    alvo.innerHTML = estado.metas.map(function (m) {
+      var guardado = guardadoNaMeta(m.id);
+      var pct = Math.min(100, (guardado / m.alvo) * 100);
+      var completa = pct >= 100;
+      return '<div class="meta-item">' +
+        '<div class="meta-topo">' +
+          "<strong>" + (completa ? "🏆 " : "") + escapar(m.nome) + "</strong>" +
+          '<span class="numeros">' + dinheiro(guardado) + " / " + dinheiro(m.alvo) +
+          " (" + pct.toFixed(0) + '%) <button class="apagar" title="Excluir meta" data-meta="' + m.id + '">✕</button></span>' +
+        "</div>" +
+        '<div class="barra"><div class="' + (completa ? "completa" : "") + '" style="width:' + pct + '%"></div></div>' +
+      "</div>";
+    }).join("");
+
+    alvo.querySelectorAll("[data-meta]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var m = estado.metas.find(function (x) { return x.id === b.dataset.meta; });
+        if (!confirm('Excluir a meta "' + m.nome + '"? Os aportes registrados continuam no histórico.')) return;
+        estado.metas = estado.metas.filter(function (x) { return x.id !== b.dataset.meta; });
+        estado.aportes.forEach(function (a) { if (a.metaId === b.dataset.meta) a.metaId = ""; });
+        salvar();
+        renderTudo();
+      });
+    });
+  }
+
+  function renderSelectMetas() {
+    var sel = el("aporteMeta");
+    sel.innerHTML = '<option value="">— sem meta —</option>' +
+      estado.metas.map(function (m) {
+        return '<option value="' + m.id + '">' + escapar(m.nome) + "</option>";
+      }).join("");
+  }
+
+  // ---------- aportes ----------
+  el("aporteData").value = new Date().toISOString().slice(0, 10);
+
+  el("btnAddAporte").addEventListener("click", function () {
+    var valor = num("aporteValor");
+    var data = el("aporteData").value;
+    if (valor <= 0 || !data) {
+      alert("Preencha a data e um valor maior que zero.");
+      return;
+    }
+    estado.aportes.push({
+      id: novoId(),
+      data: data,
+      valor: valor,
+      onde: el("aporteOnde").value,
+      metaId: el("aporteMeta").value
+    });
+    el("aporteValor").value = "";
+    salvar();
+    renderTudo();
+  });
+
+  function renderAportes() {
+    var alvo = el("listaAportes");
+    if (estado.aportes.length === 0) {
+      alvo.innerHTML = '<div class="vazio">Nenhum aporte registrado. O primeiro passo é o mais importante! 🚀</div>';
+      return;
+    }
+    var ordenados = estado.aportes.slice().sort(function (a, b) {
+      return b.data.localeCompare(a.data);
+    });
+    alvo.innerHTML = "<table><thead><tr>" +
+      "<th>Data</th><th>Valor</th><th>Onde</th><th>Meta</th><th></th>" +
+      "</tr></thead><tbody>" +
+      ordenados.map(function (a) {
+        var meta = estado.metas.find(function (m) { return m.id === a.metaId; });
+        return "<tr>" +
+          "<td>" + dataBR(a.data) + "</td>" +
+          '<td class="dinheiro">' + dinheiro(a.valor) + "</td>" +
+          "<td>" + escapar(a.onde) + "</td>" +
+          "<td>" + (meta ? escapar(meta.nome) : '<span style="color:var(--muted)">—</span>') + "</td>" +
+          '<td style="text-align:right"><button class="apagar" title="Excluir aporte" data-aporte="' + a.id + '">✕</button></td>' +
+        "</tr>";
+      }).join("") +
+      "</tbody></table>";
+
+    alvo.querySelectorAll("[data-aporte]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!confirm("Excluir este aporte?")) return;
+        estado.aportes = estado.aportes.filter(function (x) { return x.id !== b.dataset.aporte; });
+        salvar();
+        renderTudo();
+      });
+    });
+  }
+
+  // ---------- simulador ----------
+  ["simInicial", "simMensal", "simTaxa", "simAnos"].forEach(function (id) {
+    el(id).addEventListener("input", simular);
+  });
+
+  function simular() {
+    var inicial = num("simInicial");
+    var mensal = num("simMensal");
+    var taxaAnual = num("simTaxa") / 100;
+    var anos = Math.max(1, Math.min(50, num("simAnos") || 1));
+    var i = Math.pow(1 + taxaAnual, 1 / 12) - 1;
+    var meses = Math.round(anos * 12);
+
+    var serie = [];
+    var saldo = inicial;
+    for (var m = 0; m <= meses; m++) {
+      if (m > 0) saldo = saldo * (1 + i) + mensal;
+      serie.push(saldo);
+    }
+
+    var investido = inicial + mensal * meses;
+    var final = serie[serie.length - 1];
+    var rendimento = final - investido;
+
+    el("simResultado").innerHTML =
+      cartao("Você teria aportado", investido, "azul") +
+      cartao("Rendimento (juros)", rendimento, "amarelo") +
+      cartao("Total ao final", final, "verde");
+
+    desenharGrafico(serie, investido, inicial, mensal);
+  }
+
+  function desenharGrafico(serie, investidoTotal, inicial, mensal) {
+    var cv = el("grafico");
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var margem = { esq: 8, dir: 8, topo: 12, baixo: 22 };
+    var maximo = Math.max(serie[serie.length - 1], investidoTotal, 1);
+
+    ctx.clearRect(0, 0, W, H);
+
+    function x(idx) { return margem.esq + (idx / (serie.length - 1)) * (W - margem.esq - margem.dir); }
+    function y(v) { return H - margem.baixo - (v / maximo) * (H - margem.topo - margem.baixo); }
+
+    // linha do total investido (sem juros)
+    ctx.beginPath();
+    ctx.strokeStyle = "#60a5fa";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    for (var m = 0; m < serie.length; m++) {
+      var vInv = inicial + mensal * m;
+      m === 0 ? ctx.moveTo(x(m), y(vInv)) : ctx.lineTo(x(m), y(vInv));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // área e linha do saldo com juros
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(serie[0]));
+    for (var k = 1; k < serie.length; k++) ctx.lineTo(x(k), y(serie[k]));
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.lineTo(x(serie.length - 1), H - margem.baixo);
+    ctx.lineTo(x(0), H - margem.baixo);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(52,211,153,.12)";
+    ctx.fill();
+
+    // legenda
+    ctx.font = "12px Segoe UI, sans-serif";
+    ctx.fillStyle = "#34d399";
+    ctx.fillText("— Com juros", margem.esq + 4, H - 6);
+    ctx.fillStyle = "#60a5fa";
+    ctx.fillText("--- Só os aportes", margem.esq + 100, H - 6);
+  }
+
+  // ---------- lembrete de aporte ----------
+  function aportePendente() {
+    var dia = estado.config.diaLembrete;
+    return dia > 0 && new Date().getDate() >= dia && investidoNoMes() === 0;
+  }
+
+  function renderLembrete() {
+    var alvo = el("alertaLembrete");
+    if (!aportePendente()) {
+      alvo.style.display = "none";
+      return;
+    }
+    alvo.style.display = "block";
+    alvo.innerHTML = "🔔 <strong>Lembrete:</strong> seu dia de aporte (dia " +
+      estado.config.diaLembrete + ") já chegou e você ainda não registrou nenhum aporte este mês. Bora? 💪";
+  }
+
+  function notificarSePendente() {
+    if (!estado.config.notificar || !("Notification" in window)) return;
+    if (Notification.permission !== "granted" || !aportePendente()) return;
+    try {
+      new Notification("Planejador de Aportes 💰", {
+        body: "Você ainda não fez seu aporte deste mês. Todo valor conta!"
+      });
+    } catch (e) { /* alguns navegadores bloqueiam fora de HTTPS */ }
+  }
+
+  el("configDia").addEventListener("input", function () {
+    var v = parseInt(this.value, 10) || 0;
+    estado.config.diaLembrete = Math.max(0, Math.min(28, v));
+    salvar();
+    renderLembrete();
+  });
+
+  el("configNotificar").addEventListener("change", function () {
+    var cb = this;
+    if (cb.checked && "Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission().then(function (p) {
+        if (p !== "granted") {
+          cb.checked = false;
+          alert("O navegador não deu permissão para notificações. O lembrete visual na Visão Geral continua funcionando.");
+        }
+        estado.config.notificar = cb.checked;
+        salvar();
+      });
+    } else {
+      estado.config.notificar = cb.checked;
+      salvar();
+    }
+  });
+
+  // ---------- gráfico de evolução ----------
+  function mesesRecentes() {
+    var nomes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    var agora = new Date();
+    var lista = [];
+    for (var k = 11; k >= 0; k--) {
+      var d = new Date(agora.getFullYear(), agora.getMonth() - k, 1);
+      lista.push({
+        chave: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"),
+        rotulo: nomes[d.getMonth()] + "/" + String(d.getFullYear()).slice(2),
+        total: 0
+      });
+    }
+    estado.aportes.forEach(function (a) {
+      var chave = (a.data || "").slice(0, 7);
+      var item = lista.find(function (x) { return x.chave === chave; });
+      if (item) item.total += a.valor;
+    });
+    return lista;
+  }
+
+  function compacto(v) {
+    return v >= 1000
+      ? "R$" + (v / 1000).toFixed(1).replace(".", ",") + "k"
+      : "R$" + Math.round(v);
+  }
+
+  function desenharEvolucao() {
+    var temDados = estado.aportes.length > 0;
+    el("evolucaoVazio").style.display = temDados ? "none" : "block";
+    var cv = el("graficoEvolucao");
+    cv.style.display = temDados ? "block" : "none";
+    if (!temDados) return;
+
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var margemBaixo = 26, margemTopo = 24;
+    var dados = mesesRecentes();
+    var maximo = Math.max.apply(null, dados.map(function (d) { return d.total; }).concat([1]));
+    var slot = W / dados.length;
+    var larguraBarra = slot * 0.55;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+
+    dados.forEach(function (d, idx) {
+      var cx = slot * idx + slot / 2;
+      var h = d.total > 0 ? Math.max((d.total / maximo) * (H - margemBaixo - margemTopo), 3) : 2;
+      ctx.fillStyle = d.total > 0 ? "#10b981" : "#2e3a56";
+      ctx.fillRect(cx - larguraBarra / 2, H - margemBaixo - h, larguraBarra, h);
+      ctx.fillStyle = "#93a0bc";
+      ctx.fillText(d.rotulo, cx, H - 8);
+      if (d.total > 0) {
+        ctx.fillStyle = "#34d399";
+        ctx.fillText(compacto(d.total), cx, H - margemBaixo - h - 6);
+      }
+    });
+  }
+
+  // ---------- backup ----------
+  el("btnExportar").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "planejador-aportes-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  el("btnImportar").addEventListener("click", function () {
+    el("arquivoImportar").click();
+  });
+
+  el("arquivoImportar").addEventListener("change", function () {
+    var arquivo = this.files[0];
+    var input = this;
+    if (!arquivo) return;
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      try {
+        var dados = JSON.parse(leitor.result);
+        if (!Array.isArray(dados.metas) || !Array.isArray(dados.aportes)) throw new Error("estrutura");
+        if (!confirm("Importar este backup vai SUBSTITUIR os dados atuais deste navegador. Continuar?")) {
+          input.value = "";
+          return;
+        }
+        estado = {
+          orcamento: Object.assign(estadoInicial().orcamento, dados.orcamento || {}),
+          config: Object.assign(estadoInicial().config, dados.config || {}),
+          metas: dados.metas,
+          aportes: dados.aportes
+        };
+        salvar();
+        sincronizarFormularios();
+        renderTudo();
+        alert("Backup importado com sucesso! ✅");
+      } catch (e) {
+        alert("Este arquivo não parece ser um backup válido do Planejador de Aportes.");
+      }
+      input.value = "";
+    };
+    leitor.readAsText(arquivo);
+  });
+
+  el("btnApagarTudo").addEventListener("click", function () {
+    if (!confirm("Apagar TODOS os dados (orçamento, metas e aportes)? Essa ação não tem volta.")) return;
+    if (!confirm("Tem certeza mesmo? Considere exportar um backup antes.")) return;
+    estado = estadoInicial();
+    salvar();
+    sincronizarFormularios();
+    renderTudo();
+  });
+
+  // ---------- onde investir ----------
+  var CATALOGO = {
+    caixinha: {
+      nome: "Caixinha / conta que rende (banco digital)",
+      emoji: "📦",
+      minimo: "A partir de R$ 1",
+      risco: "Muito baixo (proteção do FGC)",
+      liquidez: "Resgate na hora",
+      como: "No app do seu banco digital, procure por \"Caixinhas\", \"Porquinho\" ou \"Guardar dinheiro\" e escolha uma opção que renda pelo menos 100% do CDI."
+    },
+    cdbLiquidez: {
+      nome: "CDB de liquidez diária (100%+ do CDI)",
+      emoji: "🏦",
+      minimo: "A partir de R$ 1 a R$ 100, conforme o banco",
+      risco: "Muito baixo (proteção do FGC até R$ 250 mil)",
+      liquidez: "Resgate no mesmo dia",
+      como: "Na área de renda fixa da corretora ou banco digital, filtre por \"CDB liquidez diária\" e prefira os que pagam 100% do CDI ou mais."
+    },
+    tesouroSelic: {
+      nome: "Tesouro Selic",
+      emoji: "🏛️",
+      minimo: "A partir de ~R$ 150 (fração do título)",
+      risco: "O mais seguro do país (garantido pelo governo federal)",
+      liquidez: "Resgate em 1 dia útil",
+      como: "Na corretora, entre na área \"Tesouro Direto\" e procure por \"Tesouro Selic\". Dá para programar aportes mensais automáticos."
+    },
+    lciLca: {
+      nome: "LCI / LCA (isentas de Imposto de Renda)",
+      emoji: "🌾",
+      minimo: "A partir de ~R$ 50 a R$ 1.000, conforme o banco",
+      risco: "Muito baixo (proteção do FGC)",
+      liquidez: "Só no vencimento ou após carência (90+ dias)",
+      como: "Na área de renda fixa, filtre por LCI/LCA. Como não paga IR, uma LCI de 90% do CDI pode render mais que um CDB de 100%. Só invista o que pode deixar até o vencimento."
+    },
+    cdbPrazo: {
+      nome: "CDB com vencimento (110%+ do CDI)",
+      emoji: "📜",
+      minimo: "A partir de ~R$ 100 a R$ 500",
+      risco: "Muito baixo (proteção do FGC)",
+      liquidez: "Só no vencimento (1 a 5 anos)",
+      como: "Na área de renda fixa, compare CDBs com vencimento próximo da data em que você vai precisar do dinheiro — quanto maior o prazo, maior a taxa costuma ser."
+    },
+    tesouroIpca: {
+      nome: "Tesouro IPCA+",
+      emoji: "🛡️",
+      minimo: "A partir de ~R$ 50 (fração do título)",
+      risco: "Baixo se levar até o vencimento; o preço oscila se vender antes",
+      liquidez: "Venda em 1 dia útil (com preço de mercado)",
+      como: "Na área \"Tesouro Direto\" da corretora, escolha um Tesouro IPCA+ com vencimento próximo do seu objetivo. Ele paga inflação + uma taxa fixa, protegendo seu poder de compra."
+    },
+    fii: {
+      nome: "Fundos imobiliários (FIIs)",
+      emoji: "🏢",
+      minimo: "Uma cota: ~R$ 10 a R$ 200",
+      risco: "Médio — o preço da cota sobe e desce todo dia",
+      liquidez: "Venda em bolsa, dinheiro em 2 dias úteis",
+      como: "No home broker da corretora, pesquise FIIs de tijolo ou de papel bem avaliados. Eles pagam aluguéis mensais isentos de IR na conta. Comece pequeno e estude antes."
+    },
+    etf: {
+      nome: "ETFs de índice (ex.: BOVA11, IVVB11)",
+      emoji: "📊",
+      minimo: "Uma cota: ~R$ 10 a R$ 120",
+      risco: "Alto no curto prazo — acompanha a bolsa; historicamente compensa em prazos longos",
+      liquidez: "Venda em bolsa, dinheiro em 2 dias úteis",
+      como: "No home broker, compre cotas de um ETF que replica um índice (BOVA11 segue a bolsa brasileira, IVVB11 segue as 500 maiores empresas dos EUA). É a forma mais simples e barata de diversificar em ações."
+    }
+  };
+
+  function recomendar(p) {
+    if (p.reserva !== "sim") {
+      return {
+        intro: "🚨 <strong>Primeiro passo: sua reserva de emergência.</strong> Antes de buscar rendimento, monte um colchão de 3 a 6 meses de gastos em algo seguro e de resgate rápido — é ele que evita que você venda investimentos no prejuízo (ou caia no cartão) quando surgir um imprevisto.",
+        itens: [
+          { chave: "cdbLiquidez", motivo: "Rende o dobro da poupança sem abrir mão de nada: resgata a qualquer momento e tem proteção do FGC. Ideal para ir montando a reserva aos poucos." },
+          { chave: "caixinha", motivo: "A opção mais simples para começar hoje: dá para separar R$ 5 no app do banco que você já usa, sem burocracia nenhuma." },
+          { chave: "tesouroSelic", motivo: "A alternativa mais segura que existe no Brasil. Boa quando a reserva passar de alguns milhares de reais." }
+        ]
+      };
+    }
+    if (p.prazo === "curto") {
+      return {
+        intro: "⏳ <strong>Dinheiro para menos de 1 ano pede segurança e liquidez</strong> — não é hora de arriscar, porque não haveria tempo de recuperar uma queda.",
+        itens: [
+          { chave: "tesouroSelic", motivo: "Rende perto da taxa Selic com risco mínimo e resgate rápido — o padrão-ouro para objetivos de curto prazo." },
+          { chave: "cdbLiquidez", motivo: "Mesma função, às vezes com rendimento um pouco maior. Compare as taxas no seu banco/corretora." },
+          { chave: "lciLca", motivo: "Se você sabe a data exata em que vai usar o dinheiro, uma LCI/LCA com vencimento antes disso rende mais por ser isenta de IR." }
+        ]
+      };
+    }
+    if (p.prazo === "medio") {
+      var itensMedio = [
+        { chave: "cdbPrazo", motivo: "Abrir mão da liquidez diária é o jeito mais fácil de ganhar mais: CDBs de 2-3 anos costumam pagar 110-120% do CDI." },
+        { chave: "lciLca", motivo: "A isenção de IR faz muita diferença em prazos de 1 a 3 anos — compare sempre com o CDB equivalente." },
+        { chave: "tesouroIpca", motivo: "Para a parte do dinheiro com data mais distante: garante que a inflação não coma seu rendimento." }
+      ];
+      if (p.risco === "arrojado") {
+        itensMedio.push({ chave: "fii", motivo: "Como você tolera oscilação, uma fatia pequena (10-20%) em FIIs pode aumentar o retorno e ainda pinga aluguel mensal na conta." });
+      }
+      return {
+        intro: "📅 <strong>De 1 a 5 anos dá para buscar mais rendimento</strong> travando o dinheiro por prazos maiores, mantendo a maior parte em renda fixa.",
+        itens: itensMedio
+      };
+    }
+    // prazo longo
+    if (p.risco === "seguro") {
+      return {
+        intro: "🐢 <strong>Longo prazo com segurança:</strong> seu maior inimigo em 5+ anos é a inflação, então a prioridade é proteção do poder de compra — sem sustos no caminho.",
+        itens: [
+          { chave: "tesouroIpca", motivo: "Feito exatamente para isso: paga inflação + juros reais garantidos se você levar até o vencimento." },
+          { chave: "cdbPrazo", motivo: "Complementa bem: prazos longos pagam as maiores taxas de CDI, com a proteção do FGC." },
+          { chave: "lciLca", motivo: "Versão isenta de IR — em prazos longos a economia de imposto se acumula bastante." }
+        ]
+      };
+    }
+    if (p.risco === "equilibrado") {
+      return {
+        intro: "⚖️ <strong>Longo prazo equilibrado:</strong> a base fica em renda fixa protegida da inflação, e uma fatia menor (20-30%) vai para renda variável crescer com o tempo.",
+        itens: [
+          { chave: "tesouroIpca", motivo: "A base da carteira: inflação + juros reais garantidos, sem depender de bolsa." },
+          { chave: "fii", motivo: "Fatia moderada: gera renda mensal isenta de IR e oscila menos que ações. Cotas custam pouco, dá para começar com R$ 100." },
+          { chave: "etf", motivo: "Fatia pequena e constante: aportar todo mês num ETF dilui o risco das oscilações (preço médio) e captura o crescimento de longo prazo." }
+        ]
+      };
+    }
+    return {
+      intro: "🚀 <strong>Longo prazo arrojado:</strong> com reserva pronta e estômago para oscilações, o tempo joga a seu favor na renda variável — a regra de ouro é aportar todo mês, inclusive (principalmente!) nas quedas.",
+      itens: [
+        { chave: "etf", motivo: "O jeito mais barato de comprar centenas de empresas de uma vez. Aportes mensais constantes em BOVA11/IVVB11 são a estratégia clássica de longo prazo." },
+        { chave: "fii", motivo: "Diversifica em imóveis e ainda pinga renda mensal isenta de IR, que você pode reinvestir para acelerar os juros compostos." },
+        { chave: "tesouroIpca", motivo: "Mesmo perfil arrojado merece uma âncora: 20-30% aqui reduz o tranco quando a bolsa cair." }
+      ]
+    };
+  }
+
+  function renderRecomendacoes() {
+    var p = estado.config.perfil || {};
+    var alvo = el("recomendacoes");
+    if (!p.reserva || !p.prazo || !p.risco) {
+      alvo.innerHTML = '<div class="card"><div class="vazio">Responda as 3 perguntas acima para ver as sugestões para o seu perfil. 🧭</div></div>';
+      return;
+    }
+    var r = recomendar(p);
+    var rotulos = ["1º", "2º", "3º", "4º"];
+    alvo.innerHTML =
+      '<div class="dica">' + r.intro + "</div>" +
+      r.itens.map(function (item, idx) {
+        var inv = CATALOGO[item.chave];
+        return '<div class="card">' +
+          "<h2><span class=\"selo\">" + rotulos[idx] + "</span>" + inv.emoji + " " + inv.nome + "</h2>" +
+          '<p class="motivo">' + item.motivo + "</p>" +
+          '<div class="grid c3 fatos">' +
+            "<div><label>Para começar</label>" + inv.minimo + "</div>" +
+            "<div><label>Risco</label>" + inv.risco + "</div>" +
+            "<div><label>Resgate</label>" + inv.liquidez + "</div>" +
+          "</div>" +
+          '<div class="como-fazer"><strong>Como investir:</strong> ' + inv.como + "</div>" +
+        "</div>";
+      }).join("");
+  }
+
+  [["perfilReserva", "reserva"], ["perfilPrazo", "prazo"], ["perfilRisco", "risco"]].forEach(function (par) {
+    el(par[0]).addEventListener("change", function () {
+      if (!estado.config.perfil) estado.config.perfil = { reserva: "", prazo: "", risco: "" };
+      estado.config.perfil[par[1]] = this.value;
+      salvar();
+      renderRecomendacoes();
+    });
+  });
+
+  // ---------- inicialização ----------
+  function renderTudo() {
+    renderVisao();
+    renderLembrete();
+    desenharEvolucao();
+    renderMetas();
+    renderSelectMetas();
+    renderAportes();
+    renderRecomendacoes();
+  }
+
+  sincronizarFormularios();
+  renderTudo();
+  simular();
+  notificarSePendente();
+})();
+</script>
+</body>
+</html>
